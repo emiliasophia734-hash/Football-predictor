@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101812">
+  <meta name="theme-color" content="#050607">
   <title>MatchEdge — Match outcome forecast</title>
   <style>
     :root {
@@ -173,13 +173,80 @@
     .metric-value small { color: var(--muted); font-size: 10px; font-weight: 550; letter-spacing: 0; }
     .note { margin-top: 15px; color: #829186; font-size: 10px; line-height: 1.55; }
     .footer { margin-top: 22px; color: #78877b; font-size: 10px; line-height: 1.6; text-align: center; }
+    :root {
+      --bg: #050607;
+      --panel: #111416;
+      --panel-soft: #1a1e21;
+      --line: #272c30;
+      --text: #f5f6f7;
+      --muted: #9da2aa;
+      --green: #ff563d;
+      --green-deep: #48211c;
+      --amber: #ffca58;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body { background: #050607; padding-bottom: 90px; }
+    .shell { width: min(940px, calc(100% - 34px)); padding: 28px 0 42px; }
+    .topbar { justify-content: flex-start; margin-bottom: 28px; }
+    .brand { gap: 14px; font-size: 30px; letter-spacing: -.05em; }
+    .brand-mark { width: 44px; height: 44px; border-radius: 50%; color: white; background: #f0442d; font-size: 22px; }
+    .tag { display: none; }
+    .hero { display: none; }
+    .card { border-radius: 14px; background: #111416; }
+    .date-strip { display: flex; gap: 12px; overflow-x: auto; padding: 0 0 14px; scrollbar-width: none; }
+    .date-strip::-webkit-scrollbar { display: none; }
+    .date-choice { display: grid; min-width: 76px; justify-items: center; gap: 8px; border: 0; color: #e5e7eb; background: transparent; cursor: pointer; }
+    .date-day { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+    .date-circle { display: grid; width: 70px; height: 70px; place-content: center; border-radius: 50%; color: #101b40; background: #f4f4f5; font-size: 19px; font-weight: 850; }
+    .date-choice[aria-pressed="true"] .date-circle { outline: 3px solid #f0442d; outline-offset: 2px; }
+    .date-choice.has-matches .date-circle::after { width: 6px; height: 6px; margin: 3px auto -9px; border-radius: 50%; background: #ffbd3e; content: ""; }
+    .date-choice.has-matches .date-circle { box-shadow: inset 0 -4px 0 #ffbd3e; }
+    .schedule-switch { display: flex; gap: 7px; margin: 2px 0 8px; }
+    .schedule-switch button { padding: 7px 12px; border: 1px solid #2b3034; border-radius: 99px; color: #b6bbc2; background: #101315; cursor: pointer; font-size: 11px; }
+    .schedule-switch button[aria-pressed="true"] { border-color: #f0442d; color: #fff; background: #2b1714; }
+    .market-tabs { display: flex; gap: 10px; overflow-x: auto; padding: 12px 0 18px; scrollbar-width: none; }
+    .market-tab { min-height: 48px; padding: 0 22px; border: 0; border-radius: 13px; color: #f5f6f7; background: #111416; cursor: pointer; font-weight: 700; white-space: nowrap; }
+    .market-tab[aria-selected="true"] { color: #111416; background: #f4f4f5; }
+    .fixture-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 10px; }
+    .fixture-heading h2 { font-size: 18px; }
+    .fixture-heading span { color: var(--muted); font-size: 11px; }
+    .analysis-stack { margin-top: 0; }
+    .analysis-card { border-radius: 15px; background: #101315; }
+    .market-outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 9px; margin-top: 16px; }
+    .market-outcome { padding: 12px; border: 1px solid #292e32; border-radius: 11px; background: #15191c; }
+    .market-outcome-name { color: var(--muted); font-size: 10px; }
+    .market-outcome-value { margin-top: 6px; font-size: 19px; font-weight: 850; }
+    .market-outcome-edge { margin-top: 5px; font-size: 10px; }
+    .market-outcome-edge.positive { color: var(--green); }
+    .market-outcome-edge.negative { color: var(--amber); }
+    .favorite-button { border: 0; color: #aeb3ba; background: transparent; cursor: pointer; font-size: 19px; }
+    .favorite-button[aria-pressed="true"] { color: #ffca58; }
+    .disclosure { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .disclosure summary { color: #d7dadc; cursor: pointer; font-size: 11px; font-weight: 700; }
+    .disclosure .ratings { margin-top: 8px; }
+    .disclosure .expected-goals { color: var(--muted); }
+    .editor-panel { margin: 14px 0; }
+    .editor-panel > summary { padding: 13px 15px; border: 1px solid var(--line); border-radius: 11px; color: #e5e7eb; background: #111416; cursor: pointer; font-size: 12px; font-weight: 750; }
+    .editor-panel[open] > summary { margin-bottom: 12px; }
+    .form-card { padding: 17px; }
+    .batch-settings { grid-template-columns: repeat(5, minmax(90px, 1fr)); }
+    .fixture-editor { background: #0c0f11; }
+    .backtest-summary { margin-bottom: 15px; }
+    .bottom-nav { position: fixed; z-index: 10; right: 0; bottom: 0; left: 0; display: flex; justify-content: space-around; padding: 10px 12px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid #25292d; background: #191d20; }
+    .nav-button { display: grid; min-width: 54px; justify-items: center; gap: 4px; border: 0; color: #aab0bb; background: transparent; cursor: pointer; font-size: 10px; }
+    .nav-button[aria-current="page"] { color: #fff; }
+    .nav-icon { font-size: 20px; line-height: 1; }
+    .empty-state { display: grid; min-height: 48vh; place-items: center; padding: 35px 20px; border: 0; color: #f0f1f2; background: transparent; font-size: 16px; text-align: center; }
+    .toolbar { flex-direction: row; }
+    .toolbar .primary { width: auto; flex: 1; }
+    .section-label { margin-top: 18px; }
     @media (max-width: 780px) {
-      .shell { width: min(600px, calc(100% - 28px)); padding-top: 20px; }
-      .topbar { margin-bottom: 35px; }
+      .shell { width: min(680px, calc(100% - 28px)); padding-top: 21px; }
+      .topbar { margin-bottom: 24px; }
       .batch-settings { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 420px) {
-      .shell { width: calc(100% - 22px); }
+      .shell { width: calc(100% - 24px); }
       .batch-settings, .fixture-fields { grid-template-columns: 1fr 1fr; gap: 8px; }
       .fixture-editor, .analysis-card, .form-card { padding: 14px; }
       .votes { gap: 6px; }
@@ -188,23 +255,41 @@
       .field input { padding: 0 8px; }
       .toolbar { flex-direction: column; }
       .toolbar > * { width: 100%; }
+      .toolbar .primary { width: 100%; }
+      .date-choice { min-width: 66px; }
+      .date-circle { width: 62px; height: 62px; font-size: 17px; }
+      .market-tab { padding: 0 18px; }
     }
   </style>
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark">M</span><span>MatchEdge</span></div>
-      <span class="tag">Multi-match edge analyzer</span>
+      <div class="brand"><span class="brand-mark">FT</span><span>Football</span></div>
     </header>
 
-    <section class="hero">
-      <div class="eyebrow">Match intelligence · 1X2</div>
-      <h1>Check the edge.<br>Then check the votes.</h1>
-      <p>Analyze a full slate using each team's recent scorelines. Compare capped goal rates, form, market prices and disagreement warnings. Forecasts are estimates, never guarantees.</p>
+    <div class="schedule-switch" aria-label="Upcoming and recent matches">
+      <button type="button" data-scope="upcoming" aria-pressed="true">Upcoming</button>
+      <button type="button" data-scope="recent" aria-pressed="false">Recent</button>
+    </div>
+    <nav class="date-strip" id="date-strip" aria-label="Select match date"></nav>
+    <nav class="market-tabs" id="market-tabs" role="tablist" aria-label="Select outcome market">
+      <button class="market-tab" type="button" role="tab" data-market="1x2" aria-selected="true">1X2</button>
+      <button class="market-tab" type="button" role="tab" data-market="totals" aria-selected="false">Under/Over</button>
+      <button class="market-tab" type="button" role="tab" data-market="btts" aria-selected="false">BTTS</button>
+      <button class="market-tab" type="button" role="tab" data-market="htft" aria-selected="false">HT/FT</button>
+    </nav>
+    <header class="fixture-heading">
+      <h2 id="selected-date-title">Today's tips</h2>
+      <span id="match-count">0 matches</span>
+    </header>
+    <section class="analysis-stack" id="analysis-list" aria-live="polite">
+      <div class="card empty-state">No tips for selected date</div>
     </section>
 
-    <form id="batch-form" novalidate>
+    <details class="editor-panel" id="editor-panel">
+      <summary>Add matches &amp; model settings</summary>
+      <form id="batch-form" novalidate>
       <section class="card form-card">
         <div class="card-heading">
           <div><h2>Model settings</h2><div class="subheading">Applied consistently to every match in this slate.</div></div>
@@ -229,16 +314,16 @@
         <button class="primary" type="submit">Analyze all matches <span aria-hidden="true">→</span></button>
       </div>
       <div class="error" id="error" role="alert" aria-live="polite"></div>
-    </form>
-
-    <section class="analysis-stack" id="analysis-list" aria-live="polite">
-      <div class="card empty-state">Add each fixture's recent results, then analyze the slate to see probabilities, edges, model votes and filters.</div>
-    </section>
-    <section class="card backtest-summary" id="backtest-summary" aria-live="polite">
+      </form>
+    </details>
+    <details class="card backtest-summary" id="backtest-panel">
+      <summary>Backtest results</summary>
+      <div id="backtest-summary">
       <h2>Walk-forward backtest</h2>
       <div class="backtest-detail">Optionally enter actual outcomes for completed fixtures. Use only information available before each match; at least 20 held-out matches gives a more useful check, but no sample guarantees future accuracy.</div>
       <div class="backtest-result">Not tested yet</div>
-    </section>
+      </div>
+    </details>
 
     <template id="fixture-template">
       <article class="fixture-editor">
@@ -247,11 +332,12 @@
           <button class="remove-button" type="button" data-remove>Remove</button>
         </div>
         <div class="fixture-fields">
+          <label class="field"><span>Match date</span><input data-field="match-date" type="date" required></label>
           <label class="field"><span>Home team</span><input data-field="home-name" type="text" maxlength="32" placeholder="e.g. Paderborn"></label>
           <label class="field"><span>Away team</span><input data-field="away-name" type="text" maxlength="32" placeholder="e.g. Schalke"></label>
           <label class="field full"><span>Home team's last results (goals for–against)</span><textarea class="results-input" data-field="home-results" rows="2" placeholder="4-0; 1-1; 0-2; 2-1; 4-1F"></textarea></label>
           <label class="field full"><span>Away team's last results (goals for–against)</span><textarea class="results-input" data-field="away-results" rows="2" placeholder="1-0; 0-2; 0-1; 0-1; 0-2"></textarea></label>
-          <div class="fixture-subtitle full">Enter up to 10 scorelines separated by semicolons. Add F to friendlies (for example 4-1F). Scores are from that team's perspective. Enter all three decimal odds to compare against the market; otherwise leave all blank.</div>
+          <div class="fixture-subtitle full">Add fixtures manually by date; this app has no live fixture feed. Enter up to 10 scorelines from each team's perspective, separated by semicolons; add F to friendlies (4-1F). Enter all three decimal odds or leave them blank. Add actual outcomes for completed matches to list them under Recent.</div>
           <label class="field"><span>Home odds</span><input data-field="odds-home" type="number" min="1.01" max="1000" step="0.01" placeholder="2.54"></label>
           <label class="field"><span>Draw odds</span><input data-field="odds-draw" type="number" min="1.01" max="1000" step="0.01" placeholder="3.55"></label>
           <label class="field"><span>Away odds</span><input data-field="odds-away" type="number" min="1.01" max="1000" step="0.01" placeholder="2.90"></label>
@@ -267,8 +353,14 @@
       </article>
     </template>
 
-    <footer class="footer">Goal-rate and form votes are transparent local statistical models, not millions of external AIs or live data feeds. The market is a benchmark, not an AI vote. Check current lineups and context; no model can guarantee a result.</footer>
   </main>
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-button" type="button" data-nav="tips" aria-current="page"><span class="nav-icon">1X2</span><span>Tips</span></button>
+    <button class="nav-button" type="button" data-nav="analysis"><span class="nav-icon">▤</span><span>Analysis</span></button>
+    <button class="nav-button" type="button" data-nav="favorites"><span class="nav-icon">☆</span><span>Favorites</span></button>
+    <button class="nav-button" type="button" data-nav="odds"><span class="nav-icon">↕</span><span>Odds</span></button>
+    <button class="nav-button" type="button" data-nav="results"><span class="nav-icon">◷</span><span>Results</span></button>
+  </nav>
   <script>
     "use strict";
 
@@ -278,6 +370,17 @@
     const fixtureTemplate = document.getElementById("fixture-template");
     const outcomeNames = ["Home win", "Draw", "Away win"];
     const maxMatches = 20;
+    const today = new Date();
+    const localDate = (date) => {
+      const local = new Date(date.getTime() - (date.getTimezoneOffset() * 60000));
+      return local.toISOString().slice(0, 10);
+    };
+    let activeMarket = "1x2";
+    let scheduleScope = "upcoming";
+    let selectedDate = localDate(today);
+    let analyzedResults = [];
+    const favorites = new Set();
+    let favoritesOnly = false;
 
     function readNumber(input, label, min, max) {
       const value = input.value.trim() === "" ? NaN : Number(input.value);
@@ -342,10 +445,15 @@
         ? oddsInputs.map((input, oddsIndex) => readNumber(input, `${outcomeNames[oddsIndex]} odds`, 1.01, 1000))
         : null;
       const actualValue = field("actual-result").value;
+      const matchDate = field("match-date").value;
+      if (!matchDate || !/^\d{4}-\d{2}-\d{2}$/.test(matchDate)) {
+        throw new Error(`Match ${index + 1}: choose a match date.`);
+      }
 
       return {
         homeName,
         awayName,
+        matchDate,
         homeResults: selectedHome,
         awayResults: selectedAway,
         actualResult: actualValue === "" ? null : Number(actualValue),
@@ -447,6 +555,58 @@
       };
     }
 
+    function getMarketChoices(result) {
+      if (activeMarket === "totals") {
+        const home = poisson(result.homeLambda, 24);
+        const away = poisson(result.awayLambda, 24);
+        const underAt = (line) => {
+          const threshold = Math.floor(line);
+          let probability = 0;
+          for (let homeGoals = 0; homeGoals < home.length; homeGoals += 1) {
+            for (let awayGoals = 0; awayGoals < away.length; awayGoals += 1) {
+              if (homeGoals + awayGoals < threshold + 1) probability += home[homeGoals] * away[awayGoals];
+            }
+          }
+          return probability;
+        };
+        return [1.5, 2.5, 3.5].flatMap((line) => {
+          const under = underAt(line);
+          return [
+            { label: `Under ${line}`, probability: under },
+            { label: `Over ${line}`, probability: 1 - under }
+          ];
+        });
+      }
+
+      if (activeMarket === "btts") {
+        const home = poisson(result.homeLambda, 24);
+        const away = poisson(result.awayLambda, 24);
+        const yes = (1 - home[0]) * (1 - away[0]);
+        return [
+          { label: "Yes", probability: yes },
+          { label: "No", probability: 1 - yes }
+        ];
+      }
+
+      if (activeMarket === "htft") {
+        const halfTime = goalModel(result.homeLambda * 0.45, result.awayLambda * 0.45).probabilities;
+        const fullTime = result.primary.probabilities;
+        const labels = ["Home", "Draw", "Away"];
+        return halfTime.flatMap((halfProbability, halfIndex) =>
+          fullTime.map((fullProbability, fullIndex) => ({
+            label: `${labels[halfIndex]} / ${labels[fullIndex]}`,
+            probability: halfProbability * fullProbability
+          }))).sort((a, b) => b.probability - a.probability);
+      }
+
+      const names = [result.homeName, "Draw", result.awayName];
+      return result.primary.probabilities.map((probability, index) => ({
+        label: names[index],
+        probability,
+        marketProbability: result.marketProbabilities?.[index] ?? null
+      }));
+    }
+
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, (character) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -525,14 +685,29 @@
         <tr><td>${escapeHtml(name)}</td><td>${stats.attack.toFixed(2)}</td><td>${stats.defence.toFixed(2)}</td>
         <td>${stats.goalsFor} / ${stats.goalsAgainst}${settings.useCap ? ` <small>(raw ${raw.goalsFor} / ${raw.goalsAgainst})</small>` : ""}</td></tr>
       `).join("");
-      const outcomeRows = outcomeNames.map((name, index) => `
-        <tr>
-          <td>${escapeHtml(names[index])}${index === goalPick ? " · model pick" : ""}</td>
-          <td>${percent(result.primary.probabilities[index], 1)}</td>
-          <td>${result.marketProbabilities ? percent(result.marketProbabilities[index], 1) : "—"}</td>
-          <td class="${!edges ? "" : edges[index] >= 0 ? "positive-edge" : "negative-edge"}">${edges ? `${edges[index] >= 0 ? "+" : ""}${(edges[index] * 100).toFixed(1)}pp` : "—"}</td>
-        </tr>
-      `).join("");
+      const marketChoices = getMarketChoices(result);
+      const topChoice = Math.max(...marketChoices.map((choice) => choice.probability));
+      const marketTitle = {
+        "1x2": "1X2",
+        totals: "Under/Over goals",
+        btts: "Both teams to score",
+        htft: "Half-time / full-time"
+      }[activeMarket];
+      if (activeMarket !== "1x2") {
+        const topMarketChoice = marketChoices.find((choice) => choice.probability === topChoice);
+        statusText = `${marketTitle} model`;
+        statusClass = "";
+        decision = `${topMarketChoice.label} is the top ${marketTitle} outcome at ${percent(topMarketChoice.probability, 0)}. These are model estimates, not guaranteed results.`;
+      }
+      const outcomeCards = marketChoices.map((choice) => {
+        const edge = choice.marketProbability == null ? null : choice.probability - choice.marketProbability;
+        return `<div class="market-outcome">
+          <div class="market-outcome-name">${escapeHtml(choice.label)}${choice.probability === topChoice ? " · Top pick" : ""}</div>
+          <div class="market-outcome-value">${percent(choice.probability, 1)}</div>
+          ${edge == null ? "" : `<div class="market-outcome-edge ${edge >= 0 ? "positive" : "negative"}">${edge >= 0 ? "+" : ""}${(edge * 100).toFixed(1)}pp edge</div>`}
+          ${choice.marketProbability == null ? "" : `<div class="market-outcome-name">Market ${percent(choice.marketProbability, 1)}</div>`}
+        </div>`;
+      }).join("");
       const vote = (label, pick, probability) => `
         <div class="vote"><div class="vote-label">${label}</div>
         <div class="vote-result">${pick == null ? "Not provided" : escapeHtml(names[pick])}${probability == null ? "" : ` · ${percent(probability, 0)}`}</div></div>
@@ -550,8 +725,9 @@
         : "Friendlies are included unless you exclude them. ";
       const scoreline = `${result.primary.likelyScore.home}–${result.primary.likelyScore.away}`;
       const totalsNote = settings.useCap ? "Capped totals" : "Uncapped totals";
+      const favoriteKey = `${result.matchDate}|${result.homeName}|${result.awayName}`;
       const actualPick = result.actualResult;
-      const actualBadge = actualPick === null
+      const actualBadge = actualPick === null || activeMarket !== "1x2"
         ? ""
         : `<div class="actual-badge ${goalPick === actualPick ? "hit" : "miss"}">Backtest: model predicted ${escapeHtml(names[goalPick])}; actual result was ${escapeHtml(names[actualPick])} — ${goalPick === actualPick ? "hit" : "miss"}.</div>`;
 
@@ -559,9 +735,13 @@
         <article class="card analysis-card">
           <header class="analysis-title">
             <div><h3>${escapeHtml(result.homeName)} vs ${escapeHtml(result.awayName)}</h3>
-            <div class="subheading">Most likely exact score: ${scoreline} · Poisson expected goals</div></div>
-            <span class="edge-status ${statusClass}">${escapeHtml(statusText)}</span>
+            <div class="subheading">${escapeHtml(result.matchDate)} · Most likely exact score: ${scoreline} · xG ${result.homeLambda.toFixed(2)}–${result.awayLambda.toFixed(2)}</div></div>
+            <div><button class="favorite-button" type="button" data-favorite="${escapeHtml(favoriteKey)}" aria-pressed="${favorites.has(favoriteKey)}" aria-label="Toggle favorite">${favorites.has(favoriteKey) ? "★" : "☆"}</button>
+            <span class="edge-status ${statusClass}">${escapeHtml(statusText)}</span></div>
           </header>
+          <div class="market-outcomes">${outcomeCards}</div>
+          <details class="disclosure">
+            <summary>Model details, edge &amp; cautions</summary>
           <table class="ratings">
             <thead><tr><th>Ratings</th><th>Attack</th><th>Defence</th><th>Goals for / against</th></tr></thead>
             <tbody>${ratingRows}</tbody>
@@ -570,10 +750,6 @@
             Expected goals (capped goals ${settings.useCap ? `at ${settings.goalCap} per match` : "not capped"}):<br>
             ${escapeHtml(homeExpectedText)}<br>${escapeHtml(awayExpectedText)}
           </div>
-          <table class="outcome-table">
-            <thead><tr><th>Outcome</th><th>Your %</th><th>Bookmaker %</th><th>Edge</th></tr></thead>
-            <tbody>${outcomeRows}</tbody>
-          </table>
           ${overround == null ? "" : `<div class="subheading">Bookmaker overround: ${overround.toFixed(1)}% · market percentages normalized to remove the margin.</div>`}
           <div class="votes">
             ${vote("Goal model vote", goalPick, result.primary.probabilities[goalPick])}
@@ -583,13 +759,132 @@
           <ul class="warnings">${warningsHtml}</ul>
           <div class="decision">${escapeHtml(decision)}</div>
           ${actualBadge}
-          <p class="note">${escapeHtml(friendlyNote)} Ratings use (goals + league average × 5) ÷ (included matches + 5); with five matches and a 1.74 league average this is (goals + 8.7) ÷ 10. ${totalsNote}: ${escapeHtml(result.homeName)} ${result.home.goalsFor}/${result.home.goalsAgainst} (raw ${homeRawTotal}/${result.homeResults.reduce((sum, game) => sum + game.against, 0)}), ${escapeHtml(result.awayName)} ${result.away.goalsFor}/${result.away.goalsAgainst} (raw ${awayRawTotal}/${result.awayResults.reduce((sum, game) => sum + game.against, 0)}).</p>
+          <p class="note">${escapeHtml(friendlyNote)} Ratings use (goals + league average × 5) ÷ (included matches + 5); with five matches and a 1.74 league average this is (goals + 8.7) ÷ 10. ${totalsNote}: ${escapeHtml(result.homeName)} ${result.home.goalsFor}/${result.home.goalsAgainst} (raw ${homeRawTotal}/${result.homeResults.reduce((sum, game) => sum + game.against, 0)}), ${escapeHtml(result.awayName)} ${result.away.goalsFor}/${result.away.goalsAgainst} (raw ${awayRawTotal}/${result.awayResults.reduce((sum, game) => sum + game.against, 0)}). HT/FT uses a simplified independent-half approximation.</p>
+          </details>
         </article>`;
     }
+
+    function renderDates() {
+      const strip = document.getElementById("date-strip");
+      const dates = new Set();
+      const startOffset = scheduleScope === "recent" ? -14 : 0;
+      const endOffset = scheduleScope === "recent" ? 0 : 20;
+      for (let offset = startOffset; offset <= endOffset; offset += 1) {
+        const date = new Date(today);
+        date.setDate(date.getDate() + offset);
+        dates.add(localDate(date));
+      }
+      analyzedResults.forEach((result) => {
+        if ((scheduleScope === "recent" && result.matchDate <= localDate(today))
+          || (scheduleScope === "upcoming" && result.matchDate >= localDate(today))) {
+          if (scheduleScope !== "recent" || result.actualResult !== null) dates.add(result.matchDate);
+        }
+      });
+      const sortedDates = [...dates].sort();
+      if (!sortedDates.includes(selectedDate)) {
+        selectedDate = scheduleScope === "recent"
+          ? sortedDates[sortedDates.length - 1] || localDate(today)
+          : sortedDates[0] || localDate(today);
+      }
+
+      strip.innerHTML = sortedDates.map((date) => {
+        const day = new Date(`${date}T12:00:00`);
+        const hasMatches = analyzedResults.some((result) => result.matchDate === date
+          && (scheduleScope === "upcoming" ? result.actualResult === null : result.actualResult !== null));
+        const weekday = date === localDate(today) ? "Today" : new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(day);
+        const shortDate = new Intl.DateTimeFormat(undefined, { day: "2-digit", month: "2-digit" }).format(day);
+        return `<button class="date-choice ${hasMatches ? "has-matches" : ""}" type="button" data-date="${date}" aria-pressed="${date === selectedDate}">
+          <span class="date-day">${weekday}</span><span class="date-circle">${shortDate}</span>
+        </button>`;
+      }).join("");
+    }
+
+    function renderSchedule() {
+      renderDates();
+      const dateResults = analyzedResults.filter((result) => result.matchDate === selectedDate
+        && (scheduleScope === "upcoming" ? result.actualResult === null : result.actualResult !== null))
+        .filter((result) => !favoritesOnly || favorites.has(`${result.matchDate}|${result.homeName}|${result.awayName}`));
+      const date = new Date(`${selectedDate}T12:00:00`);
+      const formattedDate = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(date);
+      document.getElementById("selected-date-title").textContent =
+        `${favoritesOnly ? "Favorites · " : ""}${scheduleScope === "recent" ? "Recent · " : "Upcoming · "}${formattedDate}`;
+      document.getElementById("match-count").textContent = `${dateResults.length} ${dateResults.length === 1 ? "match" : "matches"}`;
+      analysisList.innerHTML = dateResults.length
+        ? dateResults.map((result) => renderAnalysis(result, currentSettings)).join("")
+        : `<div class="card empty-state">${favoritesOnly ? "No favorites for this date" : scheduleScope === "recent" ? "No recent results for selected date" : "No tips for selected date"}</div>`;
+    }
+
+    let currentSettings = null;
+
+    document.getElementById("date-strip").addEventListener("click", (event) => {
+      const choice = event.target.closest("[data-date]");
+      if (!choice) return;
+      selectedDate = choice.dataset.date;
+      renderSchedule();
+    });
+
+    document.querySelectorAll("[data-scope]").forEach((button) => {
+      button.addEventListener("click", () => {
+        scheduleScope = button.dataset.scope;
+        favoritesOnly = false;
+        document.querySelectorAll("[data-scope]").forEach((item) => {
+          item.setAttribute("aria-pressed", String(item === button));
+        });
+        selectedDate = localDate(today);
+        renderSchedule();
+      });
+    });
+
+    document.getElementById("market-tabs").addEventListener("click", (event) => {
+      const tab = event.target.closest("[data-market]");
+      if (!tab) return;
+      activeMarket = tab.dataset.market;
+      document.querySelectorAll("[data-market]").forEach((item) => {
+        item.setAttribute("aria-selected", String(item === tab));
+      });
+      renderSchedule();
+    });
+
+    analysisList.addEventListener("click", (event) => {
+      const favorite = event.target.closest("[data-favorite]");
+      if (!favorite) return;
+      const key = favorite.dataset.favorite;
+      favorites.has(key) ? favorites.delete(key) : favorites.add(key);
+      renderSchedule();
+    });
+
+    document.querySelectorAll("[data-nav]").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll("[data-nav]").forEach((item) => item.removeAttribute("aria-current"));
+        button.setAttribute("aria-current", "page");
+        const destination = button.dataset.nav;
+        if (destination === "analysis") {
+          document.getElementById("editor-panel").open = true;
+          document.getElementById("editor-panel").scrollIntoView({ behavior: "smooth" });
+        } else if (destination === "results") {
+          document.getElementById("backtest-panel").open = true;
+          document.getElementById("backtest-panel").scrollIntoView({ behavior: "smooth" });
+        } else if (destination === "favorites") {
+          favoritesOnly = true;
+          renderSchedule();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (destination === "odds") {
+          activeMarket = "1x2";
+          document.querySelector('[data-market="1x2"]').click();
+          document.getElementById("editor-panel").open = true;
+          document.getElementById("editor-panel").scrollIntoView({ behavior: "smooth" });
+        } else {
+          favoritesOnly = false;
+          renderSchedule();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+    });
 
     function addFixture() {
       if (fixtureList.children.length >= maxMatches) return;
       fixtureList.append(fixtureTemplate.content.cloneNode(true));
+      fixtureList.lastElementChild.querySelector('[data-field="match-date"]').value = localDate(new Date());
       updateFixtureNumbers();
     }
 
@@ -654,9 +949,10 @@
             errors.push(fixtureError.message);
           }
         });
-        analysisList.innerHTML = results.length
-          ? results.map((result) => renderAnalysis(result, settings)).join("")
-          : '<div class="card empty-state">No matches could be analyzed. Fix the input errors above and try again.</div>';
+        analyzedResults = results;
+        currentSettings = settings;
+        favoritesOnly = false;
+        renderSchedule();
         renderBacktest(results);
         error.textContent = errors.length
           ? `Some matches need attention: ${errors.join(" · ")}`
@@ -667,6 +963,7 @@
     });
 
     addFixture();
+    renderSchedule();
   </script>
 </body>
 </html>

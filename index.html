@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101812">
+  <title>MatchEdge — Match outcome forecast</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101812;
+      --panel: #18231c;
+      --panel-soft: #1d2b22;
+      --line: #2b3a30;
+      --text: #edf4ed;
+      --muted: #9bab9d;
+      --green: #b7f36b;
+      --green-deep: #243b20;
+      --amber: #ffcd72;
+      --red: #ff8e83;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 86% 4%, #293d2a 0, transparent 31rem),
+        var(--bg);
+    }
+    button, input, select, textarea { font: inherit; }
+    .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 32px 0 56px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 48px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 750; letter-spacing: -.03em; }
+    .brand-mark {
+      display: grid; width: 35px; height: 35px; place-items: center; border-radius: 11px;
+      color: #172012; background: var(--green); font-size: 20px; font-weight: 900;
+    }
+    .tag { color: var(--muted); font-size: 12px; }
+    .hero { max-width: 680px; margin-bottom: 28px; }
+    .eyebrow { color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 11px 0 10px; font-size: clamp(32px, 5vw, 52px); line-height: 1.04; letter-spacing: -.055em; }
+    .hero p { max-width: 610px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.65; }
+    .layout { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 18px; align-items: start; }
+    .card { border: 1px solid var(--line); border-radius: 18px; background: color-mix(in srgb, var(--panel) 94%, transparent); }
+    .form-card { padding: 23px; }
+    .card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+    h2 { margin: 0; font-size: 17px; letter-spacing: -.025em; }
+    .subheading { margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .section-label {
+      display: flex; align-items: center; gap: 8px; margin: 22px 0 13px;
+      color: #d7e2d7; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+    }
+    .section-label::after { height: 1px; flex: 1; background: var(--line); content: ""; }
+    .team-head, .team-row { display: grid; grid-template-columns: minmax(90px, 1fr) repeat(2, minmax(70px, .7fr)); gap: 10px; align-items: end; }
+    .team-head { margin: 0 0 8px; color: var(--muted); font-size: 10px; text-align: center; }
+    .team-head span:first-child { text-align: left; }
+    .team-row { margin-bottom: 11px; }
+    .team-name { display: flex; min-height: 42px; align-items: center; font-size: 13px; font-weight: 700; }
+    .team-name input {
+      width: 100%; min-width: 0; height: 40px; padding: 0 9px; border: 1px solid #35443a;
+      border-radius: 9px; outline: none; color: var(--text); background: #111a14; font-weight: 650;
+    }
+    .team-name input:focus { border-color: var(--green); box-shadow: 0 0 0 3px #b7f36b1c; }
+    .field { display: grid; gap: 7px; color: var(--muted); font-size: 11px; }
+    .field input, .field select, .field textarea {
+      width: 100%; height: 42px; padding: 0 11px; border: 1px solid #35443a; border-radius: 9px;
+      outline: none; color: var(--text); background: #111a14; transition: border-color .15s, box-shadow .15s;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px #b7f36b1c; }
+    .field input::placeholder { color: #708073; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .confidence-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px; border-radius: 11px; background: var(--panel-soft); }
+    .confidence-row label { flex: 1; }
+    .confidence-title { display: block; color: var(--text); font-size: 12px; font-weight: 700; }
+    .confidence-copy { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .confidence-value { min-width: 58px; color: var(--green); font-size: 12px; font-weight: 800; text-align: right; }
+    input[type="range"] { width: 100%; accent-color: var(--green); }
+    .range-wrap { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; width: 48%; }
+    .odds-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .odds-grid .field { color: #d1ddd2; }
+    .odds-hint { margin: 9px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .error { min-height: 18px; margin-top: 9px; color: var(--red); font-size: 12px; }
+    .primary {
+      width: 100%; min-height: 46px; border: 0; border-radius: 10px; color: #182012;
+      background: var(--green); cursor: pointer; font-size: 13px; font-weight: 850; transition: filter .15s, transform .15s;
+    }
+    .primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    .result-card { padding: 23px; }
+    .result-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
+    .live-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid #3c513c; border-radius: 99px; color: #c5e99b; background: #21301f; font-size: 10px; font-weight: 750; white-space: nowrap; }
+    .live-pill::before { width: 6px; height: 6px; border-radius: 50%; background: var(--green); content: ""; }
+    .fixture { margin: 21px 0 5px; font-size: 21px; font-weight: 800; letter-spacing: -.035em; }
+    .fixture-meta { color: var(--muted); font-size: 11px; }
+    .probability-list { display: grid; gap: 14px; margin: 25px 0 19px; }
+    .probability-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 12px; }
+    .probability-label { color: #d6e0d7; font-weight: 650; }
+    .probability-number { font-weight: 800; }
+    .track { height: 8px; overflow: hidden; border-radius: 9px; background: #2a362d; }
+    .fill { height: 100%; border-radius: inherit; background: #718477; transition: width .45s ease; }
+    .outcome-row:first-child .fill { background: var(--green); }
+    .best-pick { display: inline-block; margin-left: 7px; padding: 3px 6px; border-radius: 5px; color: #c7f394; background: #304627; font-size: 9px; letter-spacing: .03em; text-transform: uppercase; vertical-align: 1px; }
+    .edge { margin-left: 5px; font-size: 10px; font-weight: 750; }
+    .edge.positive { color: var(--green); }
+    .edge.negative { color: var(--amber); }
+    .signal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; }
+    .signal { min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #141d17; }
+    .signal-name { color: var(--muted); font-size: 9px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+    .signal-pick { overflow: hidden; margin-top: 6px; font-size: 11px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+    .signal-pct { margin-top: 3px; color: var(--green); font-size: 10px; }
+    .batch-settings { display: grid; grid-template-columns: repeat(4, minmax(100px, 1fr)); gap: 12px; }
+    .toggle-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
+    .toggle { display: flex; align-items: center; gap: 8px; color: #d1ddd2; font-size: 11px; }
+    .toggle input { accent-color: var(--green); }
+    .fixture-stack, .analysis-stack { display: grid; gap: 14px; margin-top: 14px; }
+    .fixture-editor { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #141d17; }
+    .fixture-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
+    .fixture-editor-head strong { font-size: 13px; }
+    .remove-button { border: 0; color: var(--muted); background: transparent; cursor: pointer; font-size: 11px; }
+    .remove-button:hover { color: var(--red); }
+    .fixture-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .fixture-fields .full { grid-column: 1 / -1; }
+    .results-input { min-height: 74px; padding: 10px 11px; resize: vertical; }
+    .fixture-subtitle { margin: -4px 0 12px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .toolbar { display: flex; gap: 10px; margin-top: 12px; }
+    .secondary {
+      min-height: 42px; padding: 0 14px; border: 1px solid #465448; border-radius: 9px;
+      color: var(--text); background: #1b291e; cursor: pointer; font-size: 12px; font-weight: 700;
+    }
+    .secondary:hover { border-color: var(--green); }
+    .analysis-card { padding: 20px; }
+    .analysis-title { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .analysis-title h3 { margin: 0; font-size: 18px; }
+    .edge-status { padding: 6px 9px; border-radius: 99px; color: var(--muted); background: #253129; font-size: 10px; font-weight: 800; }
+    .edge-status.pass { color: #d0f49b; background: #304627; }
+    .edge-status.caution { color: var(--amber); background: #3a3020; }
+    .ratings { width: 100%; margin-top: 16px; border-collapse: collapse; font-size: 11px; }
+    .ratings th, .ratings td { padding: 8px; border-bottom: 1px solid var(--line); text-align: right; }
+    .ratings th:first-child, .ratings td:first-child { text-align: left; }
+    .ratings th { color: var(--muted); font-weight: 650; }
+    .expected-goals { margin-top: 11px; color: #c9d6cb; font-size: 11px; line-height: 1.6; }
+    .outcome-table { width: 100%; margin-top: 13px; border-collapse: collapse; font-size: 11px; }
+    .outcome-table th, .outcome-table td { padding: 9px 7px; border-bottom: 1px solid var(--line); text-align: right; }
+    .outcome-table th:first-child, .outcome-table td:first-child { text-align: left; }
+    .outcome-table th { color: var(--muted); font-weight: 650; }
+    .positive-edge { color: var(--green); font-weight: 800; }
+    .negative-edge { color: var(--amber); font-weight: 750; }
+    .votes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+    .vote { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #141d17; }
+    .vote-label { color: var(--muted); font-size: 9px; font-weight: 750; text-transform: uppercase; }
+    .vote-result { margin-top: 6px; font-size: 11px; font-weight: 750; }
+    .warnings { display: grid; gap: 6px; margin: 13px 0 0; padding: 0; list-style: none; }
+    .warnings li { padding: 10px 11px; border-left: 2px solid var(--amber); border-radius: 0 8px 8px 0; color: #d5c7a6; background: #28251d; font-size: 11px; line-height: 1.5; }
+    .decision { margin-top: 13px; padding: 12px; border: 1px solid #344434; border-radius: 10px; color: #c9d6cb; background: #1b291e; font-size: 12px; line-height: 1.6; }
+    .empty-state { padding: 24px; color: var(--muted); font-size: 12px; text-align: center; }
+    .backtest-summary { margin-top: 18px; padding: 17px; }
+    .backtest-summary h2 { margin: 0 0 6px; }
+    .backtest-result { margin-top: 10px; color: var(--green); font-size: 20px; font-weight: 850; }
+    .backtest-detail { margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .actual-badge { margin-top: 10px; padding: 9px 10px; border-radius: 8px; font-size: 11px; font-weight: 750; }
+    .actual-badge.hit { color: #d0f49b; background: #304627; }
+    .actual-badge.miss { color: var(--amber); background: #3a3020; }
+    .insight { padding: 14px; border: 1px solid #344434; border-radius: 12px; background: #1b291e; }
+    .insight-title { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; color: var(--green); font-size: 11px; font-weight: 800; }
+    .insight p { margin: 0; color: #bdcbbf; font-size: 12px; line-height: 1.6; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .metric { padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: #141d17; }
+    .metric-label { color: var(--muted); font-size: 10px; }
+    .metric-value { margin-top: 6px; font-size: 17px; font-weight: 800; letter-spacing: -.03em; }
+    .metric-value small { color: var(--muted); font-size: 10px; font-weight: 550; letter-spacing: 0; }
+    .note { margin-top: 15px; color: #829186; font-size: 10px; line-height: 1.55; }
+    .footer { margin-top: 22px; color: #78877b; font-size: 10px; line-height: 1.6; text-align: center; }
+    @media (max-width: 780px) {
+      .shell { width: min(600px, calc(100% - 28px)); padding-top: 20px; }
+      .topbar { margin-bottom: 35px; }
+      .batch-settings { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 420px) {
+      .shell { width: calc(100% - 22px); }
+      .batch-settings, .fixture-fields { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .fixture-editor, .analysis-card, .form-card { padding: 14px; }
+      .votes { gap: 6px; }
+      .vote { padding: 8px; }
+      .vote-result { font-size: 10px; }
+      .field input { padding: 0 8px; }
+      .toolbar { flex-direction: column; }
+      .toolbar > * { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">M</span><span>MatchEdge</span></div>
+      <span class="tag">Multi-match edge analyzer</span>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">Match intelligence · 1X2</div>
+      <h1>Check the edge.<br>Then check the votes.</h1>
+      <p>Analyze a full slate using each team's recent scorelines. Compare capped goal rates, form, market prices and disagreement warnings. Forecasts are estimates, never guarantees.</p>
+    </section>
+
+    <form id="batch-form" novalidate>
+      <section class="card form-card">
+        <div class="card-heading">
+          <div><h2>Model settings</h2><div class="subheading">Applied consistently to every match in this slate.</div></div>
+        </div>
+        <div class="batch-settings">
+          <label class="field"><span>League avg. goals / team</span><input id="league-average" type="number" min="0.5" max="4" step="0.01" value="1.74"></label>
+          <label class="field"><span>Home boost</span><input id="home-boost" type="number" min="0.5" max="2" step="0.01" value="1.10"></label>
+          <label class="field"><span>Away boost</span><input id="away-boost" type="number" min="0.5" max="2" step="0.01" value="0.92"></label>
+          <label class="field"><span>Edge rule (percentage points)</span><input id="edge-threshold" type="number" min="0" max="50" step="1" value="5"></label>
+          <label class="field"><span>Per-team, per-match goal cap</span><input id="goal-cap" type="number" min="1" max="10" step="1" value="3"></label>
+        </div>
+        <div class="toggle-row">
+          <label class="toggle"><input id="use-cap" type="checkbox" checked> Cap goals for each match</label>
+          <label class="toggle"><input id="exclude-friendlies" type="checkbox"> Exclude results tagged F</label>
+        </div>
+      </section>
+
+      <div class="section-label">Matches to analyze</div>
+      <div class="fixture-stack" id="fixture-list"></div>
+      <div class="toolbar">
+        <button class="secondary" type="button" id="add-match">+ Add match</button>
+        <button class="primary" type="submit">Analyze all matches <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="error" id="error" role="alert" aria-live="polite"></div>
+    </form>
+
+    <section class="analysis-stack" id="analysis-list" aria-live="polite">
+      <div class="card empty-state">Add each fixture's recent results, then analyze the slate to see probabilities, edges, model votes and filters.</div>
+    </section>
+    <section class="card backtest-summary" id="backtest-summary" aria-live="polite">
+      <h2>Walk-forward backtest</h2>
+      <div class="backtest-detail">Optionally enter actual outcomes for completed fixtures. Use only information available before each match; at least 20 held-out matches gives a more useful check, but no sample guarantees future accuracy.</div>
+      <div class="backtest-result">Not tested yet</div>
+    </section>
+
+    <template id="fixture-template">
+      <article class="fixture-editor">
+        <div class="fixture-editor-head">
+          <strong>Match <span data-match-number></span></strong>
+          <button class="remove-button" type="button" data-remove>Remove</button>
+        </div>
+        <div class="fixture-fields">
+          <label class="field"><span>Home team</span><input data-field="home-name" type="text" maxlength="32" placeholder="e.g. Paderborn"></label>
+          <label class="field"><span>Away team</span><input data-field="away-name" type="text" maxlength="32" placeholder="e.g. Schalke"></label>
+          <label class="field full"><span>Home team's last results (goals for–against)</span><textarea class="results-input" data-field="home-results" rows="2" placeholder="4-0; 1-1; 0-2; 2-1; 4-1F"></textarea></label>
+          <label class="field full"><span>Away team's last results (goals for–against)</span><textarea class="results-input" data-field="away-results" rows="2" placeholder="1-0; 0-2; 0-1; 0-1; 0-2"></textarea></label>
+          <div class="fixture-subtitle full">Enter up to 10 scorelines separated by semicolons. Add F to friendlies (for example 4-1F). Scores are from that team's perspective. Enter all three decimal odds to compare against the market; otherwise leave all blank.</div>
+          <label class="field"><span>Home odds</span><input data-field="odds-home" type="number" min="1.01" max="1000" step="0.01" placeholder="2.54"></label>
+          <label class="field"><span>Draw odds</span><input data-field="odds-draw" type="number" min="1.01" max="1000" step="0.01" placeholder="3.55"></label>
+          <label class="field"><span>Away odds</span><input data-field="odds-away" type="number" min="1.01" max="1000" step="0.01" placeholder="2.90"></label>
+          <label class="field full"><span>Actual result (optional, for backtesting)</span>
+            <select data-field="actual-result">
+              <option value="">Not played / don't score this match</option>
+              <option value="0">Home win</option>
+              <option value="1">Draw</option>
+              <option value="2">Away win</option>
+            </select>
+          </label>
+        </div>
+      </article>
+    </template>
+
+    <footer class="footer">Goal-rate and form votes are transparent local statistical models, not millions of external AIs or live data feeds. The market is a benchmark, not an AI vote. Check current lineups and context; no model can guarantee a result.</footer>
+  </main>
+  <script>
+    "use strict";
+
+    const form = document.getElementById("batch-form");
+    const fixtureList = document.getElementById("fixture-list");
+    const analysisList = document.getElementById("analysis-list");
+    const fixtureTemplate = document.getElementById("fixture-template");
+    const outcomeNames = ["Home win", "Draw", "Away win"];
+    const maxMatches = 20;
+
+    function readNumber(input, label, min, max) {
+      const value = input.value.trim() === "" ? NaN : Number(input.value);
+      if (!Number.isFinite(value) || value < min || value > max) {
+        throw new Error(`${label} must be between ${min} and ${max}.`);
+      }
+      return value;
+    }
+
+    function readSettings() {
+      const goalCap = readNumber(document.getElementById("goal-cap"), "Goal cap", 1, 10);
+      if (!Number.isInteger(goalCap)) {
+        throw new Error("Goal cap must be a whole number.");
+      }
+      return {
+        leagueAverage: readNumber(document.getElementById("league-average"), "League average", 0.5, 4),
+        homeBoost: readNumber(document.getElementById("home-boost"), "Home boost", 0.5, 2),
+        awayBoost: readNumber(document.getElementById("away-boost"), "Away boost", 0.5, 2),
+        edgeThreshold: readNumber(document.getElementById("edge-threshold"), "Edge rule", 0, 50),
+        goalCap,
+        useCap: document.getElementById("use-cap").checked,
+        excludeFriendlies: document.getElementById("exclude-friendlies").checked
+      };
+    }
+
+    function parseResults(value, label) {
+      const entries = value.split(";").map((entry) => entry.trim());
+      if (!value.trim() || entries.length > 10 || entries.some((entry) => !entry)) {
+        throw new Error(`${label}: enter 1–10 scorelines separated by semicolons.`);
+      }
+      return entries.map((entry) => {
+        const friendly = /(?:\(\s*f(?:riendly)?\s*\)|f(?:riendly)?)$/i.test(entry);
+        const score = entry.replace(/(?:\(\s*f(?:riendly)?\s*\)|f(?:riendly)?)$/i, "").trim();
+        const match = score.match(/^(\d{1,2})\s*[-–]\s*(\d{1,2})$/);
+        if (!match || Number(match[1]) > 10 || Number(match[2]) > 10) {
+          throw new Error(`${label}: "${entry}" isn't a valid scoreline. Use 2-1 or 4-1F (max 10 goals).`);
+        }
+        return { for: Number(match[1]), against: Number(match[2]), friendly };
+      });
+    }
+
+    function readFixture(article, index, settings) {
+      const field = (name) => article.querySelector(`[data-field="${name}"]`);
+      const homeName = field("home-name").value.trim() || `Home ${index + 1}`;
+      const awayName = field("away-name").value.trim() || `Away ${index + 1}`;
+      const homeResults = parseResults(field("home-results").value, `Match ${index + 1}, ${homeName}`);
+      const awayResults = parseResults(field("away-results").value, `Match ${index + 1}, ${awayName}`);
+      const filterFriendly = (results) => results.filter((result) => !settings.excludeFriendlies || !result.friendly);
+      const selectedHome = filterFriendly(homeResults);
+      const selectedAway = filterFriendly(awayResults);
+      if (!selectedHome.length || !selectedAway.length) {
+        throw new Error(`Match ${index + 1}: each team needs at least one included result.`);
+      }
+
+      const oddsIds = ["odds-home", "odds-draw", "odds-away"];
+      const oddsInputs = oddsIds.map((name) => field(name));
+      const oddsEntered = oddsInputs.filter((input) => input.value.trim()).length;
+      if (oddsEntered !== 0 && oddsEntered !== 3) {
+        throw new Error(`Match ${index + 1}: enter all three odds or leave them blank.`);
+      }
+      const odds = oddsEntered
+        ? oddsInputs.map((input, oddsIndex) => readNumber(input, `${outcomeNames[oddsIndex]} odds`, 1.01, 1000))
+        : null;
+      const actualValue = field("actual-result").value;
+
+      return {
+        homeName,
+        awayName,
+        homeResults: selectedHome,
+        awayResults: selectedAway,
+        actualResult: actualValue === "" ? null : Number(actualValue),
+        excludedHomeFriendlies: homeResults.length - selectedHome.length,
+        excludedAwayFriendlies: awayResults.length - selectedAway.length,
+        homeHadFriendly: selectedHome.some((result) => result.friendly),
+        awayHadFriendly: selectedAway.some((result) => result.friendly),
+        odds
+      };
+    }
+
+    function getTeamStats(results, leagueAverage, cap, useCap) {
+      const goalsFor = results.reduce((sum, result) => sum + (useCap ? Math.min(cap, result.for) : result.for), 0);
+      const goalsAgainst = results.reduce((sum, result) => sum + (useCap ? Math.min(cap, result.against) : result.against), 0);
+      const formPoints = results.reduce((sum, result) =>
+        sum + (result.for > result.against ? 3 : result.for === result.against ? 1 : 0), 0);
+      const priorGames = 5;
+      const denominator = results.length + priorGames;
+      return {
+        count: results.length,
+        goalsFor,
+        goalsAgainst,
+        formPoints,
+        attack: (goalsFor + leagueAverage * priorGames) / denominator,
+        defence: (goalsAgainst + leagueAverage * priorGames) / denominator,
+        formRate: formPoints / results.length
+      };
+    }
+
+    function normalize(values) {
+      const total = values.reduce((sum, value) => sum + value, 0);
+      return values.map((value) => value / total);
+    }
+
+    function poisson(lambda, limit) {
+      const values = [Math.exp(-lambda)];
+      for (let goals = 1; goals <= limit; goals += 1) values.push(values[goals - 1] * lambda / goals);
+      return normalize(values);
+    }
+
+    function goalModel(homeLambda, awayLambda) {
+      const maxLambda = Math.max(homeLambda, awayLambda);
+      const limit = Math.min(400, Math.max(20, Math.ceil(maxLambda + (10 * Math.sqrt(maxLambda + 1)))));
+      const home = poisson(homeLambda, limit);
+      const away = poisson(awayLambda, limit);
+      const result = [0, 0, 0];
+      let likelyScore = { home: 0, away: 0, probability: -1 };
+      for (let homeGoals = 0; homeGoals <= limit; homeGoals += 1) {
+        for (let awayGoals = 0; awayGoals <= limit; awayGoals += 1) {
+          const probability = home[homeGoals] * away[awayGoals];
+          result[homeGoals > awayGoals ? 0 : homeGoals === awayGoals ? 1 : 2] += probability;
+          if (probability > likelyScore.probability) likelyScore = { home: homeGoals, away: awayGoals, probability };
+        }
+      }
+      return {
+        probabilities: normalize(result),
+        likelyScore
+      };
+    }
+
+    function formModel(home, away) {
+      const difference = (home.formRate - away.formRate) / 3 + 0.12;
+      const draw = 0.28 - (0.08 * Math.min(1, Math.abs(difference)));
+      const homeShare = 1 / (1 + Math.exp(-3.2 * difference));
+      return [(1 - draw) * homeShare, draw, (1 - draw) * (1 - homeShare)];
+    }
+
+    function mostLikely(probabilities) {
+      return probabilities.indexOf(Math.max(...probabilities));
+    }
+
+    function calculate(input, settings) {
+      const home = getTeamStats(input.homeResults, settings.leagueAverage, settings.goalCap, settings.useCap);
+      const away = getTeamStats(input.awayResults, settings.leagueAverage, settings.goalCap, settings.useCap);
+      const rawHome = getTeamStats(input.homeResults, settings.leagueAverage, settings.goalCap, false);
+      const rawAway = getTeamStats(input.awayResults, settings.leagueAverage, settings.goalCap, false);
+      const expectedGoals = (homeStats, awayStats) => [
+        homeStats.attack * awayStats.defence / settings.leagueAverage * settings.homeBoost,
+        awayStats.attack * homeStats.defence / settings.leagueAverage * settings.awayBoost
+      ];
+      const [homeLambda, awayLambda] = expectedGoals(home, away);
+      const primary = goalModel(homeLambda, awayLambda);
+      const formProbabilities = formModel(home, away);
+      const [uncappedHomeLambda, uncappedAwayLambda] = expectedGoals(rawHome, rawAway);
+      const uncapped = goalModel(uncappedHomeLambda, uncappedAwayLambda);
+      const marketProbabilities = input.odds ? normalize(input.odds.map((odd) => 1 / odd)) : null;
+      return {
+        ...input,
+        home,
+        away,
+        rawHome,
+        rawAway,
+        homeLambda,
+        awayLambda,
+        primary,
+        formProbabilities,
+        uncapped,
+        marketProbabilities
+      };
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function percent(value, digits = 1) {
+      return `${(value * 100).toFixed(digits)}%`;
+    }
+
+    function renderAnalysis(result, settings) {
+      const names = [result.homeName, "Draw", result.awayName];
+      const edges = result.marketProbabilities
+        ? result.primary.probabilities.map((probability, index) => probability - result.marketProbabilities[index])
+        : null;
+      const bestEdge = edges ? Math.max(...edges) : null;
+      const edgePick = edges && bestEdge >= settings.edgeThreshold / 100
+        ? edges.indexOf(bestEdge)
+        : null;
+      const goalPick = mostLikely(result.primary.probabilities);
+      const formPick = mostLikely(result.formProbabilities);
+      const marketPick = result.marketProbabilities ? mostLikely(result.marketProbabilities) : null;
+      const uncappedPick = mostLikely(result.uncapped.probabilities);
+      const warnings = [];
+
+      if (result.marketProbabilities && edgePick === null) {
+        warnings.push(`No outcome clears your +${settings.edgeThreshold} percentage-point edge rule.`);
+      }
+      if (goalPick !== formPick) {
+        warnings.push(`The goal model votes ${names[goalPick]}, while recent form votes ${names[formPick]}; the independent models disagree.`);
+      }
+      if (edgePick !== null && goalPick !== edgePick && formPick !== edgePick) {
+        warnings.push(`Neither the goal model nor the form model votes for the ${names[edgePick]} edge.`);
+      }
+      if (edgePick === 0 && result.home.goalsFor / result.home.count > result.away.goalsFor / result.away.count
+        && result.home.goalsAgainst / result.home.count > result.away.goalsAgainst / result.away.count) {
+        warnings.push(`${result.homeName} scores more but also concedes more than ${result.awayName}; your higher-scoring-but-leakier-team filter says they can lose.`);
+      }
+      if (edgePick === 2 && result.away.goalsFor / result.away.count > result.home.goalsFor / result.home.count
+        && result.away.goalsAgainst / result.away.count > result.home.goalsAgainst / result.home.count) {
+        warnings.push(`${result.awayName} scores more but also concedes more than ${result.homeName}; your higher-scoring-but-leakier-team filter says they can lose.`);
+      }
+      if (result.marketProbabilities && edgePick !== null && marketPick !== edgePick) {
+        warnings.push(`The market's most likely outcome is ${names[marketPick]}, not ${names[edgePick]}.`);
+      }
+      const includedFriendlies = Number(result.homeHadFriendly) + Number(result.awayHadFriendly);
+      if (includedFriendlies) {
+        warnings.push(`${includedFriendlies} friendly result${includedFriendlies === 1 ? " is" : "s are"} included. Exclude F-tagged games in settings to compare the impact.`);
+      }
+      if (settings.useCap && goalPick !== uncappedPick) {
+        warnings.push(`The capped and uncapped goal models disagree (${names[goalPick]} vs ${names[uncappedPick]}), so the pick is sensitive to the cap.`);
+      }
+      if (result.excludedHomeFriendlies + result.excludedAwayFriendlies) {
+        warnings.push(`${result.excludedHomeFriendlies + result.excludedAwayFriendlies} tagged friendly result${result.excludedHomeFriendlies + result.excludedAwayFriendlies === 1 ? " was" : "s were"} excluded.`);
+      }
+
+      let statusText = "Add odds for an edge";
+      let statusClass = "";
+      let decision = `Most likely goal-model outcome: ${names[goalPick]} at ${percent(result.primary.probabilities[goalPick], 0)}. Add all three odds to calculate market edge.`;
+      if (result.marketProbabilities && edgePick !== null) {
+        statusText = `${names[edgePick]} clears +${settings.edgeThreshold}pp`;
+        statusClass = warnings.length ? "caution" : "pass";
+        decision = warnings.length
+          ? `${names[edgePick]} has the largest edge (${percent(bestEdge)}), passing your +${settings.edgeThreshold}pp rule. Other filters disagree: treat it as a lean, not a bet.`
+          : `${names[edgePick]} has the largest edge (${percent(bestEdge)}) and passes your +${settings.edgeThreshold}pp rule. This is a model signal, not a guaranteed result.`;
+      } else if (result.marketProbabilities) {
+        statusText = `No +${settings.edgeThreshold}pp edge`;
+        statusClass = "caution";
+        decision = `No outcome meets your +${settings.edgeThreshold}pp edge rule. The highest model probability is ${names[goalPick]} at ${percent(result.primary.probabilities[goalPick], 0)}.`;
+      }
+
+      const ratingRows = [
+        [result.homeName, result.home, result.rawHome],
+        [result.awayName, result.away, result.rawAway]
+      ].map(([name, stats, raw]) => `
+        <tr><td>${escapeHtml(name)}</td><td>${stats.attack.toFixed(2)}</td><td>${stats.defence.toFixed(2)}</td>
+        <td>${stats.goalsFor} / ${stats.goalsAgainst}${settings.useCap ? ` <small>(raw ${raw.goalsFor} / ${raw.goalsAgainst})</small>` : ""}</td></tr>
+      `).join("");
+      const outcomeRows = outcomeNames.map((name, index) => `
+        <tr>
+          <td>${escapeHtml(names[index])}${index === goalPick ? " · model pick" : ""}</td>
+          <td>${percent(result.primary.probabilities[index], 1)}</td>
+          <td>${result.marketProbabilities ? percent(result.marketProbabilities[index], 1) : "—"}</td>
+          <td class="${!edges ? "" : edges[index] >= 0 ? "positive-edge" : "negative-edge"}">${edges ? `${edges[index] >= 0 ? "+" : ""}${(edges[index] * 100).toFixed(1)}pp` : "—"}</td>
+        </tr>
+      `).join("");
+      const vote = (label, pick, probability) => `
+        <div class="vote"><div class="vote-label">${label}</div>
+        <div class="vote-result">${pick == null ? "Not provided" : escapeHtml(names[pick])}${probability == null ? "" : ` · ${percent(probability, 0)}`}</div></div>
+      `;
+      const warningsHtml = warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("");
+      const overround = result.odds
+        ? (result.odds.reduce((sum, odd) => sum + (1 / odd), 0) - 1) * 100
+        : null;
+      const homeRawTotal = result.homeResults.reduce((sum, game) => sum + game.for, 0);
+      const awayRawTotal = result.awayResults.reduce((sum, game) => sum + game.for, 0);
+      const homeExpectedText = `${result.homeName}: ${result.home.attack.toFixed(2)} × ${result.away.defence.toFixed(2)} ÷ ${settings.leagueAverage.toFixed(2)} × ${settings.homeBoost.toFixed(2)} = ${result.homeLambda.toFixed(2)}`;
+      const awayExpectedText = `${result.awayName}: ${result.away.attack.toFixed(2)} × ${result.home.defence.toFixed(2)} ÷ ${settings.leagueAverage.toFixed(2)} × ${settings.awayBoost.toFixed(2)} = ${result.awayLambda.toFixed(2)}`;
+      const friendlyNote = settings.excludeFriendlies
+        ? `Friendlies excluded where tagged. `
+        : "Friendlies are included unless you exclude them. ";
+      const scoreline = `${result.primary.likelyScore.home}–${result.primary.likelyScore.away}`;
+      const totalsNote = settings.useCap ? "Capped totals" : "Uncapped totals";
+      const actualPick = result.actualResult;
+      const actualBadge = actualPick === null
+        ? ""
+        : `<div class="actual-badge ${goalPick === actualPick ? "hit" : "miss"}">Backtest: model predicted ${escapeHtml(names[goalPick])}; actual result was ${escapeHtml(names[actualPick])} — ${goalPick === actualPick ? "hit" : "miss"}.</div>`;
+
+      return `
+        <article class="card analysis-card">
+          <header class="analysis-title">
+            <div><h3>${escapeHtml(result.homeName)} vs ${escapeHtml(result.awayName)}</h3>
+            <div class="subheading">Most likely exact score: ${scoreline} · Poisson expected goals</div></div>
+            <span class="edge-status ${statusClass}">${escapeHtml(statusText)}</span>
+          </header>
+          <table class="ratings">
+            <thead><tr><th>Ratings</th><th>Attack</th><th>Defence</th><th>Goals for / against</th></tr></thead>
+            <tbody>${ratingRows}</tbody>
+          </table>
+          <div class="expected-goals">
+            Expected goals (capped goals ${settings.useCap ? `at ${settings.goalCap} per match` : "not capped"}):<br>
+            ${escapeHtml(homeExpectedText)}<br>${escapeHtml(awayExpectedText)}
+          </div>
+          <table class="outcome-table">
+            <thead><tr><th>Outcome</th><th>Your %</th><th>Bookmaker %</th><th>Edge</th></tr></thead>
+            <tbody>${outcomeRows}</tbody>
+          </table>
+          ${overround == null ? "" : `<div class="subheading">Bookmaker overround: ${overround.toFixed(1)}% · market percentages normalized to remove the margin.</div>`}
+          <div class="votes">
+            ${vote("Goal model vote", goalPick, result.primary.probabilities[goalPick])}
+            ${vote("Recent-form vote", formPick, result.formProbabilities[formPick])}
+            ${vote("Market consensus", marketPick, marketPick === null ? null : result.marketProbabilities[marketPick])}
+          </div>
+          <ul class="warnings">${warningsHtml}</ul>
+          <div class="decision">${escapeHtml(decision)}</div>
+          ${actualBadge}
+          <p class="note">${escapeHtml(friendlyNote)} Ratings use (goals + league average × 5) ÷ (included matches + 5); with five matches and a 1.74 league average this is (goals + 8.7) ÷ 10. ${totalsNote}: ${escapeHtml(result.homeName)} ${result.home.goalsFor}/${result.home.goalsAgainst} (raw ${homeRawTotal}/${result.homeResults.reduce((sum, game) => sum + game.against, 0)}), ${escapeHtml(result.awayName)} ${result.away.goalsFor}/${result.away.goalsAgainst} (raw ${awayRawTotal}/${result.awayResults.reduce((sum, game) => sum + game.against, 0)}).</p>
+        </article>`;
+    }
+
+    function addFixture() {
+      if (fixtureList.children.length >= maxMatches) return;
+      fixtureList.append(fixtureTemplate.content.cloneNode(true));
+      updateFixtureNumbers();
+    }
+
+    function updateFixtureNumbers() {
+      const fixtures = [...fixtureList.querySelectorAll(".fixture-editor")];
+      fixtures.forEach((fixture, index) => {
+        fixture.querySelector("[data-match-number]").textContent = String(index + 1);
+        fixture.querySelector("[data-remove]").hidden = fixtures.length === 1;
+      });
+      document.getElementById("add-match").disabled = fixtures.length >= maxMatches;
+    }
+
+    function renderBacktest(results) {
+      const summary = document.getElementById("backtest-summary");
+      const completed = results.filter((result) => result.actualResult !== null);
+      if (!completed.length) {
+        summary.innerHTML = `
+          <h2>Walk-forward backtest</h2>
+          <div class="backtest-detail">No actual results entered. For a meaningful check, use 20+ past fixtures and only information available before each match.</div>
+          <div class="backtest-result">Not tested yet</div>`;
+        return;
+      }
+
+      const accuracy = (prediction, sample = completed) => {
+        const hits = sample.filter((result) => prediction(result) === result.actualResult).length;
+        return { hits, total: sample.length, percent: (hits / sample.length) * 100 };
+      };
+      const goal = accuracy((result) => mostLikely(result.primary.probabilities));
+      const form = accuracy((result) => mostLikely(result.formProbabilities));
+      const marketMatches = completed.filter((result) => result.marketProbabilities);
+      const market = marketMatches.length
+        ? accuracy((result) => mostLikely(result.marketProbabilities), marketMatches)
+        : null;
+      const enoughMatches = completed.length >= 20;
+      summary.innerHTML = `
+        <h2>Walk-forward backtest · ${completed.length} completed match${completed.length === 1 ? "" : "es"}</h2>
+        <div class="backtest-result">Goal model: ${goal.hits}/${goal.total} correct (${goal.percent.toFixed(1)}%)</div>
+        <div class="backtest-detail">Form model: ${form.hits}/${form.total} (${form.percent.toFixed(1)}%)${market ? ` · Market: ${market.hits}/${market.total} (${market.percent.toFixed(1)}%)` : ""}</div>
+        <div class="backtest-detail">${enoughMatches ? "20+ historical outcomes entered. This measures only this sample; even 18/20 historically does not guarantee 18/20 next time." : `Only ${completed.length} result${completed.length === 1 ? "" : "s"} scored; add ${20 - completed.length} more to reach the suggested 20-match minimum. Even 18/20 historically does not guarantee 18/20 next time.`} Scoreline accuracy is not measured; this checks 1X2 outcomes.</div>`;
+    }
+
+    document.getElementById("add-match").addEventListener("click", addFixture);
+    fixtureList.addEventListener("click", (event) => {
+      const removeButton = event.target.closest("[data-remove]");
+      if (!removeButton) return;
+      removeButton.closest(".fixture-editor").remove();
+      updateFixtureNumbers();
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const error = document.getElementById("error");
+      try {
+        const settings = readSettings();
+        const fixtures = [...fixtureList.querySelectorAll(".fixture-editor")];
+        const results = [];
+        const errors = [];
+        fixtures.forEach((fixture, index) => {
+          try {
+            results.push(calculate(readFixture(fixture, index, settings), settings));
+          } catch (fixtureError) {
+            errors.push(fixtureError.message);
+          }
+        });
+        analysisList.innerHTML = results.length
+          ? results.map((result) => renderAnalysis(result, settings)).join("")
+          : '<div class="card empty-state">No matches could be analyzed. Fix the input errors above and try again.</div>';
+        renderBacktest(results);
+        error.textContent = errors.length
+          ? `Some matches need attention: ${errors.join(" · ")}`
+          : "";
+      } catch (settingsError) {
+        error.textContent = settingsError.message;
+      }
+    });
+
+    addFixture();
+  </script>
+</body>
+</html>

@@ -4,6 +4,7 @@ Static, dependency-free football 1X2 analyzer for GitHub Pages.
 
 ## Use
 
+- The app opens with clearly labeled fictional demo matches so you can preview the predictions immediately. They are not real fixtures or live odds.
 - Add one or more matches (up to 20).
 - Assign each fixture a date to browse upcoming fixtures by day; enter an actual result to move it into the Recent view.
 - For each team, enter up to 10 recent scorelines from that team's perspective, separated by semicolons. Append `F` to friendlies, such as `4-1F`.
@@ -15,7 +16,7 @@ The analyzer supports per-match goal caps, friendly exclusion, league-average sm
 
 ## Model limits
 
-This is a transparent local statistical tool, not a collection of external AI services or a live fixtures/data feed. Fixtures and dates must be entered manually. HT/FT is an approximation. Backtest results describe only the supplied matches; even 18/20 historical hits do not guarantee future accuracy. No score or outcome is guaranteed.
+This is a transparent local statistical tool, not a collection of external AI services or a live fixtures/data feed. Demo matches are fictional; real fixtures, dates, and odds must be entered manually. HT/FT is an approximation. Backtest results describe only the supplied matches; even 18/20 historical hits do not guarantee future accuracy. No score or outcome is guaranteed.
 
 ## GitHub Pages
 

@@ -204,6 +204,7 @@
     .schedule-switch { display: flex; gap: 7px; margin: 2px 0 8px; }
     .schedule-switch button { padding: 7px 12px; border: 1px solid #2b3034; border-radius: 99px; color: #b6bbc2; background: #101315; cursor: pointer; font-size: 11px; }
     .schedule-switch button[aria-pressed="true"] { border-color: #f0442d; color: #fff; background: #2b1714; }
+    .demo-notice { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #554021; border-radius: 9px; color: #f6d18b; background: #221d14; font-size: 11px; line-height: 1.5; }
     .market-tabs { display: flex; gap: 10px; overflow-x: auto; padding: 12px 0 18px; scrollbar-width: none; }
     .market-tab { min-height: 48px; padding: 0 22px; border: 0; border-radius: 13px; color: #f5f6f7; background: #111416; cursor: pointer; font-weight: 700; white-space: nowrap; }
     .market-tab[aria-selected="true"] { color: #111416; background: #f4f4f5; }
@@ -272,6 +273,7 @@
       <button type="button" data-scope="upcoming" aria-pressed="true">Upcoming</button>
       <button type="button" data-scope="recent" aria-pressed="false">Recent</button>
     </div>
+    <div class="demo-notice"><strong>DEMO DATA</strong> · These fictional sample fixtures and odds are here to preview the predictions. No live match feed is connected; replace them with real match data in “Add matches &amp; model settings.”</div>
     <nav class="date-strip" id="date-strip" aria-label="Select match date"></nav>
     <nav class="market-tabs" id="market-tabs" role="tablist" aria-label="Select outcome market">
       <button class="market-tab" type="button" role="tab" data-market="1x2" aria-selected="true">1X2</button>
@@ -830,7 +832,13 @@
         document.querySelectorAll("[data-scope]").forEach((item) => {
           item.setAttribute("aria-pressed", String(item === button));
         });
-        selectedDate = localDate(today);
+        selectedDate = scheduleScope === "recent"
+          ? analyzedResults
+            .filter((result) => result.actualResult !== null && result.matchDate <= localDate(today))
+            .map((result) => result.matchDate)
+            .sort()
+            .at(-1) || localDate(today)
+          : localDate(today);
         renderSchedule();
       });
     });
@@ -886,6 +894,71 @@
       fixtureList.append(fixtureTemplate.content.cloneNode(true));
       fixtureList.lastElementChild.querySelector('[data-field="match-date"]').value = localDate(new Date());
       updateFixtureNumbers();
+    }
+
+    function loadDemoSlate() {
+      const demoFixtures = [
+        {
+          dayOffset: 0,
+          home: "Sample United",
+          away: "Harbor Athletic",
+          homeScores: "3-0; 2-1; 1-1; 2-0; 3-1",
+          awayScores: "0-2; 1-1; 0-1; 2-1; 1-3",
+          odds: ["1.85", "3.60", "4.20"],
+          actual: ""
+        },
+        {
+          dayOffset: 1,
+          home: "Mountain City",
+          away: "Eastside Rovers",
+          homeScores: "0-1; 1-2; 2-2; 1-0; 0-2",
+          awayScores: "2-0; 3-1; 1-1; 2-1; 2-2",
+          odds: ["3.40", "3.30", "2.10"],
+          actual: ""
+        },
+        {
+          dayOffset: 2,
+          home: "Westfield FC",
+          away: "Lakeside Town",
+          homeScores: "1-1; 2-0; 0-0; 2-1; 1-2",
+          awayScores: "1-0; 1-2; 2-2; 0-1; 1-1",
+          odds: ["2.35", "3.10", "3.05"],
+          actual: ""
+        },
+        {
+          dayOffset: -1,
+          home: "Redbridge City",
+          away: "Greenvale FC",
+          homeScores: "2-0; 1-1; 2-1; 0-0; 3-1",
+          awayScores: "1-2; 0-0; 1-1; 0-2; 2-1",
+          odds: ["2.05", "3.25", "3.70"],
+          actual: "0"
+        }
+      ];
+
+      fixtureList.replaceChildren();
+      demoFixtures.forEach((demo) => {
+        addFixture();
+        const fixture = fixtureList.lastElementChild;
+        const date = new Date();
+        date.setDate(date.getDate() + demo.dayOffset);
+        const values = {
+          "match-date": localDate(date),
+          "home-name": demo.home,
+          "away-name": demo.away,
+          "home-results": demo.homeScores,
+          "away-results": demo.awayScores,
+          "odds-home": demo.odds[0],
+          "odds-draw": demo.odds[1],
+          "odds-away": demo.odds[2],
+          "actual-result": demo.actual
+        };
+        Object.entries(values).forEach(([name, value]) => {
+          fixture.querySelector(`[data-field="${name}"]`).value = value;
+        });
+      });
+      selectedDate = localDate(new Date());
+      document.getElementById("batch-form").requestSubmit();
     }
 
     function updateFixtureNumbers() {
@@ -962,8 +1035,7 @@
       }
     });
 
-    addFixture();
-    renderSchedule();
+    loadDemoSlate();
   </script>
 </body>
 </html>

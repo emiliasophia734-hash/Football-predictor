@@ -205,6 +205,14 @@
     .schedule-switch button { padding: 7px 12px; border: 1px solid #2b3034; border-radius: 99px; color: #b6bbc2; background: #101315; cursor: pointer; font-size: 11px; }
     .schedule-switch button[aria-pressed="true"] { border-color: #f0442d; color: #fff; background: #2b1714; }
     .demo-notice { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #554021; border-radius: 9px; color: #f6d18b; background: #221d14; font-size: 11px; line-height: 1.5; }
+    .live-controls { display: flex; gap: 8px; margin: 10px 0; }
+    .live-controls select, .live-controls button { min-height: 40px; padding: 0 12px; border: 1px solid #30363a; border-radius: 9px; color: var(--text); background: #121517; }
+    .live-controls select { flex: 1; }
+    .live-controls button { cursor: pointer; font-size: 11px; font-weight: 750; }
+    .live-controls button:disabled { cursor: wait; opacity: .65; }
+    .live-status { min-height: 18px; margin: 4px 0 8px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .live-status.error { color: var(--amber); }
+    .live-card .subheading { line-height: 1.5; }
     .market-tabs { display: flex; gap: 10px; overflow-x: auto; padding: 12px 0 18px; scrollbar-width: none; }
     .market-tab { min-height: 48px; padding: 0 22px; border: 0; border-radius: 13px; color: #f5f6f7; background: #111416; cursor: pointer; font-weight: 700; white-space: nowrap; }
     .market-tab[aria-selected="true"] { color: #111416; background: #f4f4f5; }
@@ -273,7 +281,25 @@
       <button type="button" data-scope="upcoming" aria-pressed="true">Upcoming</button>
       <button type="button" data-scope="recent" aria-pressed="false">Recent</button>
     </div>
-    <div class="demo-notice"><strong>DEMO DATA</strong> · These fictional sample fixtures and odds are here to preview the predictions. No live match feed is connected; replace them with real match data in “Add matches &amp; model settings.”</div>
+    <div class="demo-notice"><strong>DEMO DATA</strong> · These fictional sample fixtures and odds are here to preview the predictions. Replace them with real feed fixtures or your own matches before relying on any analysis.</div>
+    <div class="live-controls">
+      <select id="live-league" aria-label="League for live fixtures">
+        <option value="eng.1">England · Premier League</option>
+        <option value="esp.1">Spain · La Liga</option>
+        <option value="ger.1">Germany · Bundesliga</option>
+        <option value="ita.1">Italy · Serie A</option>
+        <option value="fra.1">France · Ligue 1</option>
+        <option value="usa.1">USA · MLS</option>
+        <option value="uefa.champions">UEFA · Champions League</option>
+      </select>
+      <button type="button" id="load-live">Load real fixtures</button>
+    </div>
+    <div class="live-status" id="live-status" role="status" aria-live="polite"></div>
+    <header class="fixture-heading">
+      <h2>Real fixtures · ESPN</h2>
+      <span id="live-count">Not loaded</span>
+    </header>
+    <section class="analysis-stack" id="live-list" aria-live="polite"></section>
     <nav class="date-strip" id="date-strip" aria-label="Select match date"></nav>
     <nav class="market-tabs" id="market-tabs" role="tablist" aria-label="Select outcome market">
       <button class="market-tab" type="button" role="tab" data-market="1x2" aria-selected="true">1X2</button>
@@ -381,6 +407,8 @@
     let scheduleScope = "upcoming";
     let selectedDate = localDate(today);
     let analyzedResults = [];
+    let liveFixtures = [];
+    let liveLoadedDate = "";
     const favorites = new Set();
     let favoritesOnly = false;
 
@@ -609,6 +637,109 @@
       }));
     }
 
+    function renderLiveFixture(fixture) {
+      const settings = currentSettings || {
+        leagueAverage: 1.74,
+        homeBoost: 1.10,
+        awayBoost: 0.92
+      };
+      const homeLambda = settings.leagueAverage * settings.homeBoost;
+      const awayLambda = settings.leagueAverage * settings.awayBoost;
+      const primary = goalModel(homeLambda, awayLambda);
+      const forecast = {
+        homeName: fixture.homeName,
+        awayName: fixture.awayName,
+        homeLambda,
+        awayLambda,
+        primary,
+        marketProbabilities: null
+      };
+      const choices = getMarketChoices(forecast);
+      const best = Math.max(...choices.map((choice) => choice.probability));
+      const outcomes = choices.map((choice) => `
+        <div class="market-outcome">
+          <div class="market-outcome-name">${escapeHtml(choice.label)}${choice.probability === best ? " · Top pick" : ""}</div>
+          <div class="market-outcome-value">${percent(choice.probability, 1)}</div>
+        </div>`).join("");
+      const resultText = fixture.completed && fixture.score
+        ? `Final score ${fixture.score.home}–${fixture.score.away}`
+        : fixture.kickoff
+          ? `Kick-off ${new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(new Date(fixture.kickoff))}`
+          : "Kick-off time not provided";
+      const disclaimer = "Baseline forecast only: recent team form, lineups, injuries, and market odds are not included. Do not treat this as a form-based prediction.";
+
+      return `
+        <article class="card analysis-card live-card">
+          <header class="analysis-title">
+            <div><h3>${escapeHtml(fixture.homeName)} vs ${escapeHtml(fixture.awayName)}</h3>
+            <div class="subheading">ESPN fixture · ${escapeHtml(resultText)} · ${escapeHtml(fixture.league)}</div></div>
+            <span class="edge-status">${fixture.completed ? "FINAL" : "ESPN"}</span>
+          </header>
+          <div class="market-outcomes">${outcomes}</div>
+          <div class="expected-goals">League-average expected goals: ${homeLambda.toFixed(2)}–${awayLambda.toFixed(2)} · Most likely score ${primary.likelyScore.home}–${primary.likelyScore.away}</div>
+          <p class="note">${disclaimer}</p>
+        </article>`;
+    }
+
+    async function loadLiveFixtures() {
+      const button = document.getElementById("load-live");
+      const status = document.getElementById("live-status");
+      const league = document.getElementById("live-league");
+      const date = selectedDate;
+      button.disabled = true;
+      status.className = "live-status";
+      status.textContent = `Loading ${league.options[league.selectedIndex].text} fixtures for ${date}…`;
+      try {
+        const dateCode = date.replaceAll("-", "");
+        const endpoint = new URL(`https://site.api.espn.com/apis/site/v2/sports/soccer/${encodeURIComponent(league.value)}/scoreboard`);
+        endpoint.searchParams.set("dates", dateCode);
+        const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+        if (!response.ok) throw new Error(`Fixture provider returned HTTP ${response.status}.`);
+        const payload = await response.json();
+        if (!Array.isArray(payload.events)) throw new Error("Fixture provider returned an unsupported schedule format.");
+
+        liveFixtures = payload.events.flatMap((event) => {
+          const competition = event.competitions?.[0];
+          const competitors = competition?.competitors || [];
+          const home = competitors.find((competitor) => competitor.homeAway === "home");
+          const away = competitors.find((competitor) => competitor.homeAway === "away");
+          if (!home?.team?.displayName || !away?.team?.displayName) return [];
+          const state = competition.status?.type?.state || event.status?.type?.state || "pre";
+          const completed = state === "post";
+          const homeScore = home.score === "" || home.score == null ? NaN : Number(home.score);
+          const awayScore = away.score === "" || away.score == null ? NaN : Number(away.score);
+          return [{
+            id: event.id,
+            matchDate: date,
+            kickoff: event.date,
+            homeName: home.team.displayName,
+            awayName: away.team.displayName,
+            league: league.options[league.selectedIndex].text,
+            completed,
+            score: completed && Number.isFinite(homeScore) && Number.isFinite(awayScore)
+              ? { home: homeScore, away: awayScore }
+              : null
+          }];
+        });
+        liveLoadedDate = date;
+        const actualFixtures = liveFixtures.filter((fixture) =>
+          scheduleScope === "recent" ? fixture.completed : !fixture.completed);
+        document.getElementById("live-count").textContent = `${actualFixtures.length} ${actualFixtures.length === 1 ? "match" : "matches"}`;
+        status.textContent = liveFixtures.length
+          ? `Loaded ${liveFixtures.length} real ESPN fixture${liveFixtures.length === 1 ? "" : "s"}. Predictions below are league-average baselines, not current team-form analysis.`
+          : `ESPN returned no fixtures for this league on ${date}.`;
+        renderSchedule();
+      } catch (error) {
+        status.className = "live-status error";
+        status.textContent = `Could not load real fixtures: ${error.message} Check your connection and try again.`;
+        liveFixtures = [];
+        liveLoadedDate = date;
+        renderSchedule();
+      } finally {
+        button.disabled = false;
+      }
+    }
+
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, (character) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -792,7 +923,9 @@
       strip.innerHTML = sortedDates.map((date) => {
         const day = new Date(`${date}T12:00:00`);
         const hasMatches = analyzedResults.some((result) => result.matchDate === date
-          && (scheduleScope === "upcoming" ? result.actualResult === null : result.actualResult !== null));
+          && (scheduleScope === "upcoming" ? result.actualResult === null : result.actualResult !== null))
+          || liveFixtures.some((fixture) => fixture.matchDate === date
+            && (scheduleScope === "recent" ? fixture.completed : !fixture.completed));
         const weekday = date === localDate(today) ? "Today" : new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(day);
         const shortDate = new Intl.DateTimeFormat(undefined, { day: "2-digit", month: "2-digit" }).format(day);
         return `<button class="date-choice ${hasMatches ? "has-matches" : ""}" type="button" data-date="${date}" aria-pressed="${date === selectedDate}">
@@ -814,6 +947,16 @@
       analysisList.innerHTML = dateResults.length
         ? dateResults.map((result) => renderAnalysis(result, currentSettings)).join("")
         : `<div class="card empty-state">${favoritesOnly ? "No favorites for this date" : scheduleScope === "recent" ? "No recent results for selected date" : "No tips for selected date"}</div>`;
+      const liveForDate = liveFixtures.filter((fixture) => fixture.matchDate === selectedDate
+        && (scheduleScope === "recent" ? fixture.completed : !fixture.completed));
+      document.getElementById("live-count").textContent = liveLoadedDate === selectedDate
+        ? `${liveForDate.length} ${liveForDate.length === 1 ? "match" : "matches"}`
+        : "Not loaded";
+      document.getElementById("live-list").innerHTML = liveForDate.length
+        ? liveForDate.map(renderLiveFixture).join("")
+        : `<div class="subheading">${liveLoadedDate === selectedDate
+          ? "No ESPN fixtures found for this league and date."
+          : "Choose a league and load fixtures for the selected date."}</div>`;
     }
 
     let currentSettings = null;
@@ -823,6 +966,7 @@
       if (!choice) return;
       selectedDate = choice.dataset.date;
       renderSchedule();
+      loadLiveFixtures();
     });
 
     document.querySelectorAll("[data-scope]").forEach((button) => {
@@ -840,6 +984,7 @@
             .at(-1) || localDate(today)
           : localDate(today);
         renderSchedule();
+        loadLiveFixtures();
       });
     });
 
@@ -892,7 +1037,7 @@
     function addFixture() {
       if (fixtureList.children.length >= maxMatches) return;
       fixtureList.append(fixtureTemplate.content.cloneNode(true));
-      fixtureList.lastElementChild.querySelector('[data-field="match-date"]').value = localDate(new Date());
+      fixtureList.lastElementChild.querySelector('[data-field="match-date"]').value = selectedDate || localDate(new Date());
       updateFixtureNumbers();
     }
 
@@ -1036,6 +1181,7 @@
     });
 
     loadDemoSlate();
+    loadLiveFixtures();
   </script>
 </body>
 </html>
